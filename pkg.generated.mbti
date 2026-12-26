@@ -20,6 +20,10 @@ pub fn epsilon_box_index(Array[Double], Array[Double], directions? : Array[Direc
 
 pub fn epsilon_dominates(Array[Double], Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
 
+pub fn hypervolume_2d(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> Double raise ParetoError
+
+pub fn hypervolume_3d(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> Double raise ParetoError
+
 pub fn lexicographic_compare(Array[Double], Array[Double]) -> Int32 raise ParetoError
 
 pub fn non_dominated_sort(Array[Array[Double]], directions? : Array[Direction]) -> NonDominatedSorting raise ParetoError
