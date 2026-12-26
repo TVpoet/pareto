@@ -1,5 +1,9 @@
 # TVpoet/pareto
 
+[![MoonBit CI](https://github.com/TVpoet/pareto/actions/workflows/ci.yml/badge.svg)](https://github.com/TVpoet/pareto/actions/workflows/ci.yml)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-TVpoet%2Fpareto%400.1.0-6f42c1)](https://mooncakes.io/docs/TVpoet/pareto)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 [English](./README.md) | [简体中文](./README_zh.md)
 
 A zero-dependency, pure **MoonBit** library for **multi-objective Pareto archive maintenance, exact 2D/3D/M-D hypervolume computation, Pareto-compliant quality indicators, empirical attainment analysis, and multi-criteria compromise decision making (MCDM)**.
