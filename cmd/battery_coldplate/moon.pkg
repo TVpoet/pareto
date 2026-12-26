@@ -1,0 +1,5 @@
+import {
+  "TVpoet/pareto",
+}
+
+pkgtype(kind: "executable")

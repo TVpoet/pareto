@@ -9,6 +9,19 @@ pub(all) suberror ParetoError {
 }
 
 ///|
+pub impl Show for ParetoError with fn output(self, logger) {
+  match self {
+    DimensionMismatch(expected~, actual~) =>
+      logger.write_string(
+        "DimensionMismatch(expected=\{expected}, actual=\{actual})",
+      )
+    EmptyObjectives => logger.write_string("EmptyObjectives")
+    EmptyFront => logger.write_string("EmptyFront")
+    InvalidParameter(msg) => logger.write_string("InvalidParameter(\{msg})")
+  }
+}
+
+///|
 /// Optimization sense for an individual objective component.
 #derive(Eq, Debug)
 pub(all) enum Direction {

@@ -1,0 +1,55 @@
+name: MoonBit CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+jobs:
+  verify:
+    name: Check, Build, Test & Examples (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Install MoonBit toolchain (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+          "$HOME\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Verify toolchain version
+        run: moon version --all
+
+      - name: Type-check all packages
+        run: moon check
+
+      - name: Build module and examples
+        run: moon build
+
+      - name: Run full unit and oracle test suite
+        run: moon test
+
+      - name: Run Example 1 (TPMS Lattice 3D Pareto & Knee Selection)
+        run: moon run cmd/tpms_lattice_design
+
+      - name: Run Example 2 (4D Battery Cold-Plate Epsilon Archive & IGD+)
+        run: moon run cmd/battery_coldplate
+
+      - name: Run Example 3 (Stochastic Portfolio 2D EAF & Compromise Analysis)
+        run: moon run cmd/portfolio_eaf

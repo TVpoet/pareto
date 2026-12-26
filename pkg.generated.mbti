@@ -118,6 +118,7 @@ pub(all) suberror ParetoError {
   EmptyFront
   InvalidParameter(String)
 }
+pub impl Show for ParetoError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
