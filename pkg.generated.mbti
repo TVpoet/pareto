@@ -26,7 +26,11 @@ pub fn hypervolume_2d(Array[Array[Double]], Array[Double], directions? : Array[D
 
 pub fn hypervolume_3d(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> Double raise ParetoError
 
+pub fn hypervolume_contributions(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> Array[Double] raise ParetoError
+
 pub fn hypervolume_inclusion_exclusion(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> Double raise ParetoError
+
+pub fn least_hypervolume_contributor(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> (Int32, Double) raise ParetoError
 
 pub fn lexicographic_compare(Array[Double], Array[Double]) -> Int32 raise ParetoError
 
@@ -39,6 +43,10 @@ pub fn normalize_point(Array[Double], directions? : Array[Direction]) -> Array[D
 pub fn pareto_front(Array[Array[Double]], directions? : Array[Direction], keep_duplicates? : Bool) -> Array[Array[Double]] raise ParetoError
 
 pub fn pareto_front_indices(Array[Array[Double]], directions? : Array[Direction], keep_duplicates? : Bool) -> Array[Int32] raise ParetoError
+
+pub fn[T] prune_by_crowding(Array[Candidate[T]], Int32, directions? : Array[Direction]) -> Array[Candidate[T]] raise ParetoError
+
+pub fn[T] prune_by_hypervolume(Array[Candidate[T]], Int32, Array[Double], directions? : Array[Direction]) -> Array[Candidate[T]] raise ParetoError
 
 pub fn validate_point(Array[Double]) -> Unit raise ParetoError
 
@@ -117,6 +125,8 @@ pub fn[T] ParetoArchive::len(Self[T]) -> Int32
 pub fn[T] ParetoArchive::nadir_point(Self[T]) -> Array[Double] raise ParetoError
 pub fn[T] ParetoArchive::new(Int32, directions? : Array[Direction], duplicate_tol? : Double) -> Self[T] raise ParetoError
 pub fn[T] ParetoArchive::objectives_matrix(Self[T]) -> Array[Array[Double]]
+pub fn[T] ParetoArchive::prune_to_crowding(Self[T], Int32) -> Unit raise ParetoError
+pub fn[T] ParetoArchive::prune_to_hypervolume(Self[T], Int32, Array[Double]) -> Unit raise ParetoError
 pub fn[T] ParetoArchive::total_evaluated(Self[T]) -> Int32
 
 // Type aliases
