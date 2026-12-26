@@ -10,6 +10,8 @@ pub fn all_maximize(Int32) -> Array[Direction] raise ParetoError
 
 pub fn all_minimize(Int32) -> Array[Direction] raise ParetoError
 
+pub fn asf_select(Array[Array[Double]], Array[Double], weights? : Array[Double], rho? : Double, directions? : Array[Direction]) -> Int32 raise ParetoError
+
 pub fn compare_dominance(Array[Double], Array[Double], directions? : Array[Direction]) -> DominanceRelation raise ParetoError
 
 pub fn crowding_distance(Array[Array[Double]]) -> Array[Double] raise ParetoError
@@ -46,6 +48,10 @@ pub fn igd(Array[Array[Double]], Array[Array[Double]], rms? : Bool, directions? 
 
 pub fn igd_plus(Array[Array[Double]], Array[Array[Double]], rms? : Bool, directions? : Array[Direction]) -> Double raise ParetoError
 
+pub fn knee_point_index(Array[Array[Double]], directions? : Array[Direction]) -> Int32 raise ParetoError
+
+pub fn knee_scores(Array[Array[Double]], directions? : Array[Direction]) -> Array[Double] raise ParetoError
+
 pub fn least_hypervolume_contributor(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> (Int32, Double) raise ParetoError
 
 pub fn lexicographic_compare(Array[Double], Array[Double]) -> Int32 raise ParetoError
@@ -71,6 +77,14 @@ pub fn r2_indicator(Array[Array[Double]], Array[Array[Double]], Array[Double], d
 pub fn simplex_lattice_weights(Int32, Int32) -> Array[Array[Double]] raise ParetoError
 
 pub fn spacing(Array[Array[Double]]) -> Double raise ParetoError
+
+pub fn topsis_best(Array[Array[Double]], weights? : Array[Double], directions? : Array[Direction]) -> Int32 raise ParetoError
+
+pub fn topsis_rank(Array[Array[Double]], weights? : Array[Double], directions? : Array[Direction]) -> Array[(Int32, Double)] raise ParetoError
+
+pub fn topsis_scores(Array[Array[Double]], weights? : Array[Double], directions? : Array[Direction]) -> Array[Double] raise ParetoError
+
+pub fn utopia_nadir_compromise(Array[Array[Double]], weights? : Array[Double], directions? : Array[Direction]) -> Int32 raise ParetoError
 
 pub fn validate_point(Array[Double]) -> Unit raise ParetoError
 
