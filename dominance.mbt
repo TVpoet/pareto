@@ -115,7 +115,14 @@ pub fn epsilon_box_index(
         "epsilon box width must be strictly positive and finite",
       )
     }
-    idx[i] = (np[i] / e).floor().to_int()
+    let q = np[i] / e
+    let nearest = q.round()
+    let tol = 1.0e-12 * (1.0 + q.abs())
+    if (nearest - q).abs() <= tol {
+      idx[i] = nearest.to_int()
+    } else {
+      idx[i] = q.floor().to_int()
+    }
   }
   idx
 }
