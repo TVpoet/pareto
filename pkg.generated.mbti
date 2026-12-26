@@ -16,9 +16,17 @@ pub fn crowding_distance(Array[Array[Double]]) -> Array[Double] raise ParetoErro
 
 pub fn dominates(Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
 
+pub fn epsilon_additive(Array[Array[Double]], Array[Array[Double]], directions? : Array[Direction]) -> Double raise ParetoError
+
 pub fn epsilon_box_index(Array[Double], Array[Double], directions? : Array[Direction]) -> Array[Int32] raise ParetoError
 
 pub fn epsilon_dominates(Array[Double], Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
+
+pub fn epsilon_multiplicative(Array[Array[Double]], Array[Array[Double]], directions? : Array[Direction]) -> Double raise ParetoError
+
+pub fn gd(Array[Array[Double]], Array[Array[Double]], rms? : Bool, directions? : Array[Direction]) -> Double raise ParetoError
+
+pub fn gd_plus(Array[Array[Double]], Array[Array[Double]], rms? : Bool, directions? : Array[Direction]) -> Double raise ParetoError
 
 pub fn hypervolume(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> Double raise ParetoError
 
@@ -30,9 +38,15 @@ pub fn hypervolume_contributions(Array[Array[Double]], Array[Double], directions
 
 pub fn hypervolume_inclusion_exclusion(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> Double raise ParetoError
 
+pub fn igd(Array[Array[Double]], Array[Array[Double]], rms? : Bool, directions? : Array[Direction]) -> Double raise ParetoError
+
+pub fn igd_plus(Array[Array[Double]], Array[Array[Double]], rms? : Bool, directions? : Array[Direction]) -> Double raise ParetoError
+
 pub fn least_hypervolume_contributor(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> (Int32, Double) raise ParetoError
 
 pub fn lexicographic_compare(Array[Double], Array[Double]) -> Int32 raise ParetoError
+
+pub fn maximum_spread(Array[Array[Double]]) -> Double raise ParetoError
 
 pub fn non_dominated_sort(Array[Array[Double]], directions? : Array[Direction]) -> NonDominatedSorting raise ParetoError
 
@@ -47,6 +61,8 @@ pub fn pareto_front_indices(Array[Array[Double]], directions? : Array[Direction]
 pub fn[T] prune_by_crowding(Array[Candidate[T]], Int32, directions? : Array[Direction]) -> Array[Candidate[T]] raise ParetoError
 
 pub fn[T] prune_by_hypervolume(Array[Candidate[T]], Int32, Array[Double], directions? : Array[Direction]) -> Array[Candidate[T]] raise ParetoError
+
+pub fn spacing(Array[Array[Double]]) -> Double raise ParetoError
 
 pub fn validate_point(Array[Double]) -> Unit raise ParetoError
 
