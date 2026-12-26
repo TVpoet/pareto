@@ -12,6 +12,8 @@ pub fn all_minimize(Int32) -> Array[Direction] raise ParetoError
 
 pub fn compare_dominance(Array[Double], Array[Double], directions? : Array[Direction]) -> DominanceRelation raise ParetoError
 
+pub fn crowding_distance(Array[Array[Double]]) -> Array[Double] raise ParetoError
+
 pub fn dominates(Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
 
 pub fn epsilon_box_index(Array[Double], Array[Double], directions? : Array[Direction]) -> Array[Int32] raise ParetoError
@@ -20,9 +22,15 @@ pub fn epsilon_dominates(Array[Double], Array[Double], Array[Double], directions
 
 pub fn lexicographic_compare(Array[Double], Array[Double]) -> Int32 raise ParetoError
 
+pub fn non_dominated_sort(Array[Array[Double]], directions? : Array[Direction]) -> NonDominatedSorting raise ParetoError
+
 pub fn normalize_matrix(Array[Array[Double]], directions? : Array[Direction]) -> Array[Array[Double]] raise ParetoError
 
 pub fn normalize_point(Array[Double], directions? : Array[Direction]) -> Array[Double] raise ParetoError
+
+pub fn pareto_front(Array[Array[Double]], directions? : Array[Direction], keep_duplicates? : Bool) -> Array[Array[Double]] raise ParetoError
+
+pub fn pareto_front_indices(Array[Array[Double]], directions? : Array[Direction], keep_duplicates? : Bool) -> Array[Int32] raise ParetoError
 
 pub fn validate_point(Array[Double]) -> Unit raise ParetoError
 
@@ -57,6 +65,12 @@ pub(all) enum DominanceRelation {
   DominatedBy
   NonDominated
   Equal
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NonDominatedSorting {
+  fronts : Array[Array[Int32]]
+  ranks : Array[Int32]
 }
 
 // Type aliases
