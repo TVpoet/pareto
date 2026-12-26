@@ -18,6 +18,14 @@ pub fn crowding_distance(Array[Array[Double]]) -> Array[Double] raise ParetoErro
 
 pub fn dominates(Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
 
+pub fn dtlz1_evaluate(Array[Double], Int32) -> Array[Double] raise ParetoError
+
+pub fn dtlz1_front(Int32, Int32) -> Array[Array[Double]] raise ParetoError
+
+pub fn dtlz2_evaluate(Array[Double], Int32) -> Array[Double] raise ParetoError
+
+pub fn dtlz2_front(Int32, Int32) -> Array[Array[Double]] raise ParetoError
+
 pub fn eaf_2d_evaluate(Array[Array[Array[Double]]], Array[Array[Double]], directions? : Array[Direction]) -> Array[Double] raise ParetoError
 
 pub fn eaf_2d_quantile(Array[Array[Array[Double]]], Double, directions? : Array[Direction]) -> Array[Array[Double]] raise ParetoError
@@ -89,6 +97,18 @@ pub fn utopia_nadir_compromise(Array[Array[Double]], weights? : Array[Double], d
 pub fn validate_point(Array[Double]) -> Unit raise ParetoError
 
 pub fn weakly_dominates(Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
+
+pub fn zdt1_evaluate(Array[Double]) -> Array[Double] raise ParetoError
+
+pub fn zdt1_front(Int32) -> Array[Array[Double]] raise ParetoError
+
+pub fn zdt2_evaluate(Array[Double]) -> Array[Double] raise ParetoError
+
+pub fn zdt2_front(Int32) -> Array[Array[Double]] raise ParetoError
+
+pub fn zdt3_evaluate(Array[Double]) -> Array[Double] raise ParetoError
+
+pub fn zdt3_front(Int32) -> Array[Array[Double]] raise ParetoError
 
 // Errors
 #derive(Eq, @debug.Debug)
