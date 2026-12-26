@@ -16,6 +16,10 @@ pub fn crowding_distance(Array[Array[Double]]) -> Array[Double] raise ParetoErro
 
 pub fn dominates(Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
 
+pub fn eaf_2d_evaluate(Array[Array[Array[Double]]], Array[Array[Double]], directions? : Array[Direction]) -> Array[Double] raise ParetoError
+
+pub fn eaf_2d_quantile(Array[Array[Array[Double]]], Double, directions? : Array[Direction]) -> Array[Array[Double]] raise ParetoError
+
 pub fn epsilon_additive(Array[Array[Double]], Array[Array[Double]], directions? : Array[Direction]) -> Double raise ParetoError
 
 pub fn epsilon_box_index(Array[Double], Array[Double], directions? : Array[Direction]) -> Array[Int32] raise ParetoError
@@ -61,6 +65,10 @@ pub fn pareto_front_indices(Array[Array[Double]], directions? : Array[Direction]
 pub fn[T] prune_by_crowding(Array[Candidate[T]], Int32, directions? : Array[Direction]) -> Array[Candidate[T]] raise ParetoError
 
 pub fn[T] prune_by_hypervolume(Array[Candidate[T]], Int32, Array[Double], directions? : Array[Direction]) -> Array[Candidate[T]] raise ParetoError
+
+pub fn r2_indicator(Array[Array[Double]], Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> Double raise ParetoError
+
+pub fn simplex_lattice_weights(Int32, Int32) -> Array[Array[Double]] raise ParetoError
 
 pub fn spacing(Array[Array[Double]]) -> Double raise ParetoError
 
