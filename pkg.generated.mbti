@@ -1,0 +1,64 @@
+// Generated file, DON'T EDIT IT
+package "TVpoet/pareto"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn all_maximize(Int32) -> Array[Direction] raise ParetoError
+
+pub fn all_minimize(Int32) -> Array[Direction] raise ParetoError
+
+pub fn compare_dominance(Array[Double], Array[Double], directions? : Array[Direction]) -> DominanceRelation raise ParetoError
+
+pub fn dominates(Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
+
+pub fn epsilon_box_index(Array[Double], Array[Double], directions? : Array[Direction]) -> Array[Int32] raise ParetoError
+
+pub fn epsilon_dominates(Array[Double], Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
+
+pub fn lexicographic_compare(Array[Double], Array[Double]) -> Int32 raise ParetoError
+
+pub fn normalize_matrix(Array[Array[Double]], directions? : Array[Direction]) -> Array[Array[Double]] raise ParetoError
+
+pub fn normalize_point(Array[Double], directions? : Array[Direction]) -> Array[Double] raise ParetoError
+
+pub fn validate_point(Array[Double]) -> Unit raise ParetoError
+
+pub fn weakly_dominates(Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror ParetoError {
+  DimensionMismatch(expected~ : Int32, actual~ : Int32)
+  EmptyObjectives
+  EmptyFront
+  InvalidParameter(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Candidate[T] {
+  objectives : Array[Double]
+  payload : T
+}
+pub fn[T] Candidate::new(Array[Double], T) -> Self[T] raise ParetoError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Direction {
+  Minimize
+  Maximize
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DominanceRelation {
+  Dominates
+  DominatedBy
+  NonDominated
+  Equal
+}
+
+// Type aliases
+
+// Traits
