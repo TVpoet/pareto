@@ -1,10 +1,10 @@
 # TVpoet/pareto
 
 [![MoonBit CI](https://github.com/TVpoet/pareto/actions/workflows/ci.yml/badge.svg)](https://github.com/TVpoet/pareto/actions/workflows/ci.yml)
-[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-TVpoet%2Fpareto%400.1.0-6f42c1)](https://mooncakes.io/docs/TVpoet/pareto)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![mooncakes.io](https://img.shields.io/badge/mooncakes.io-TVpoet%2Fpareto%400.1.1-6f42c1)](https://mooncakes.io/docs/TVpoet/pareto)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/TVpoet/pareto/blob/main/LICENSE)
 
-[English](./README.md) | [简体中文](./README_zh.md)
+[English](https://github.com/TVpoet/pareto/blob/main/README.md) | [简体中文](https://github.com/TVpoet/pareto/blob/main/README_zh.md)
 
 A zero-dependency, pure **MoonBit** library for **multi-objective Pareto archive maintenance, exact 2D/3D/M-D hypervolume computation, Pareto-compliant quality indicators, empirical attainment analysis, and multi-criteria compromise decision making (MCDM)**.
 
@@ -21,7 +21,7 @@ While existing scientific computing libraries on `mooncakes.io` (such as `moonSc
 - **Mixed-Direction Canonical Modeling**: Per-objective `Minimize` / `Maximize` configuration across every dominance test, archive, indicator, and selector.
 - **Exact Hypervolume & Exclusive Contributions (`M >= 1`)**:
   - `O(N log N)` 2D staircase sweep (`hypervolume_2d`);
-  - `O(N log N)` 3D Fonseca–Paquete–López plane sweep (`hypervolume_3d`);
+  - Strict worst-case `O(N log N)` 3D Fonseca–Paquete–López plane sweep backed by an arena-allocated AVL active staircase tree (`hypervolume_3d`);
   - General `M`-dimensional exact **WFG dimension-slicing recursion** (`hypervolume`) terminating at 3D sweeps, verified against an exact combinatorial inclusion–exclusion oracle (`hypervolume_inclusion_exclusion`);
   - Exact single-point **exclusive hypervolume contributions** (`hypervolume_contributions`) and greedy **SMS-EMOA archive pruning** (`prune_by_hypervolume`).
 - **Stateful Online Archives**:
@@ -89,10 +89,10 @@ fn example() -> Unit raise @pareto.ParetoError {
 | `types.mbt`, `dominance.mbt` | `Direction`, `Candidate`, `compare_dominance`, `dominates`, `epsilon_dominates`, `epsilon_box_index` | `O(M)` per comparison |
 | `ndsort.mbt`, `crowding.mbt` | `pareto_front_indices`, `pareto_front`, `non_dominated_sort`, `crowding_distance` | `O(N log N)` 2D front; `O(M N^2)` full layered sort; `O(M N log N)` crowding |
 | `archive.mbt`, `epsilon_archive.mbt` | `ParetoArchive`, `EpsilonArchive` | `O(M |A|)` per online insertion (`|A|` bounded by `ε`-boxes in `EpsilonArchive`) |
-| `hv_exact.mbt`, `hv_wfg.mbt` | `hypervolume_2d`, `hypervolume_3d`, `hypervolume`, `hypervolume_inclusion_exclusion` | `O(N log N)` in 2D/3D; exact WFG slicing terminating at 3D sweeps for `M >= 4` |
+| `hv_exact.mbt`, `hv_wfg.mbt` | `hypervolume_2d`, `hypervolume_3d`, `hypervolume`, `hypervolume_inclusion_exclusion` | Strict worst-case `O(N log N)` in 2D/3D (AVL active staircase); exact WFG slicing terminating at 3D sweeps for `M >= 4` |
 | `hv_contrib.mbt`, `pruning.mbt` | `hypervolume_contributions`, `least_hypervolume_contributor`, `prune_by_hypervolume`, `prune_by_crowding` | `O(N log N)` 2D front contributions; exact WFG `limitSet` for general `M` |
-| `indicators.mbt` | `gd`, `gd_plus`, `igd`, `igd_plus`, `epsilon_additive`, `epsilon_multiplicative`, `spacing`, `maximum_spread` | `O(M |A| |R|)` pairwise reference indicators |
-| `weights.mbt`, `r2_eaf.mbt` | `simplex_lattice_weights`, `r2_indicator`, `eaf_2d_evaluate`, `eaf_2d_quantile` | `O(M |A| |W|)` for `R2`; `O(K log K)` 2D EAF sweep across `K` total run points |
+| `indicators.mbt` | `gd`, `gd_plus`, `igd`, `igd_plus`, `epsilon_additive`, `epsilon_multiplicative`, `spacing`, `maximum_spread` | `O(M |A| |R|)` reference indicators; `O(M |A|^2)` `spacing`; `O(M |A|)` `maximum_spread` |
+| `weights.mbt`, `r2_eaf.mbt` | `simplex_lattice_weights`, `r2_indicator`, `eaf_2d_evaluate`, `eaf_2d_quantile` | `O(M |A| |W|)` for `R2`; `O(K log K + |Q| K)` for `eaf_2d_evaluate`; `O(K log K + U R log R)` for `eaf_2d_quantile` (`K` total run points across `R` runs, `U <= K` unique front `x`-coordinates) |
 | `mcdm.mbt` | `knee_scores`, `knee_point_index`, `topsis_scores`, `topsis_rank`, `utopia_nadir_compromise`, `asf_select` | `O(M^3 + M N)` knee hyperplane normal; `O(M N + N log N)` TOPSIS ranking |
 | `benchmarks.mbt` | `zdt1_*`, `zdt2_*`, `zdt3_*`, `dtlz1_*`, `dtlz2_*` | `O(D)` per evaluation |
 
@@ -103,10 +103,12 @@ fn example() -> Unit raise @pareto.ParetoError {
 Requires `moon` toolchain (`moonc >= v1.0.0-rc1`). From the repository root:
 
 ```bash
-# 1. Static type-check, build, and execute all 33 unit & property-based stress tests
-moon check
+# 1. Zero-warning static type-check, build, and execute all 39 unit & property-based stress tests across backends
+moon check --deny-warn
 moon build
-moon test
+moon test --target wasm
+moon test --target wasm-gc
+moon test --target js
 
 # 2. Example 1: 3D Porous TPMS Lattice Metamaterial Pareto Pruning & Knee Selection
 moon run cmd/tpms_lattice_design
@@ -131,4 +133,4 @@ moon run cmd/portfolio_eaf
 
 ## License
 
-Released under the [MIT License](./LICENSE).
+Released under the [MIT License](https://github.com/TVpoet/pareto/blob/main/LICENSE).
