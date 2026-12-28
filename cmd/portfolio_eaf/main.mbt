@@ -34,7 +34,7 @@ fn main {
       median_surface,
       directions=dirs,
     )
-    let sp = @pareto.spacing(median_surface)
+    let sp = @pareto.spacing(median_surface, directions=dirs)
     let comp_idx = @pareto.utopia_nadir_compromise(
       median_surface,
       weights=[0.55, 0.45],

@@ -86,7 +86,8 @@ fn extract_2d_staircase_min(pts : Array[Array[Double]]) -> Array[Array[Double]] 
 
 ///|
 /// Evaluate the 2D Empirical Attainment Function (`EAF`) probability in `[0.0, 1.0]`
-/// at each point in `query_points` across `runs` independent stochastic approximation sets.
+/// at each point in `query_points` across `runs` independent stochastic approximation sets
+/// in `O(K log K + |Q| K)` time (`K` total points across runs, `|Q|` query points).
 pub fn eaf_2d_evaluate(
   runs : Array[Array[Array[Double]]],
   query_points : Array[Array[Double]],
@@ -133,7 +134,8 @@ pub fn eaf_2d_evaluate(
 
 ///|
 /// Extract exact corner points of the 2D Empirical Attainment Surface attained by at least
-/// `level_percent` (`(0, 100]`) of `runs` (e.g., `50.0` for median attainment, `100.0` for worst-case guaranteed attainment).
+/// `level_percent` (`(0, 100]`) of `runs` (e.g., `50.0` for median attainment, `100.0` for worst-case guaranteed attainment)
+/// in `O(K log K + U R log R)` time (`K` total run points across `R` runs, `U <= K` unique staircase `x`-coordinates).
 /// Returned points are expressed in original objective coordinates.
 pub fn eaf_2d_quantile(
   runs : Array[Array[Array[Double]]],

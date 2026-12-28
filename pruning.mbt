@@ -1,6 +1,7 @@
 ///|
 /// Iteratively prune `candidates` down to `max_size` using greedy minimum exclusive-hypervolume eviction
-/// (SMS-EMOA environmental selection), breaking zero-contribution ties by non-dominated rank and crowding distance.
+/// (SMS-EMOA environmental selection), breaking zero-contribution ties by non-dominated rank and
+/// per-front crowding distance within the worst tied Pareto layer.
 pub fn[T] prune_by_hypervolume(
   candidates : Array[Candidate[T]],
   max_size : Int32,
@@ -11,6 +12,7 @@ pub fn[T] prune_by_hypervolume(
     raise InvalidParameter("max_size must be positive")
   }
   validate_point(ref_point)
+  let _ = resolve_directions(ref_point.length(), directions)
   let pool : Array[Candidate[T]] = []
   for i in 0..<candidates.length() {
     let c = candidates[i]
@@ -32,9 +34,10 @@ pub fn[T] prune_by_hypervolume(
         min_c = contribs[i]
       }
     }
+    let tie_tol = min_c * 1.0e-12
     let tied : Array[Int32] = []
     for i in 0..<contribs.length() {
-      if contribs[i] - min_c <= 1.0e-15 {
+      if contribs[i] - min_c <= tie_tol {
         tied.push(i)
       }
     }
@@ -42,16 +45,39 @@ pub fn[T] prune_by_hypervolume(
       tied[0]
     } else {
       let nds = non_dominated_sort(pts, directions?)
-      let cd = crowding_distance(pts)
-      let mut worst = tied[0]
+      let mut max_rank = nds.ranks[tied[0]]
       for k in 1..<tied.length() {
-        let idx = tied[k]
-        if nds.ranks[idx] > nds.ranks[worst] ||
-          (nds.ranks[idx] == nds.ranks[worst] && cd[idx] < cd[worst]) {
-          worst = idx
+        let r = nds.ranks[tied[k]]
+        if r > max_rank {
+          max_rank = r
         }
       }
-      worst
+      let worst_tied : Array[Int32] = []
+      for k in 0..<tied.length() {
+        let idx = tied[k]
+        if nds.ranks[idx] == max_rank {
+          worst_tied.push(idx)
+        }
+      }
+      if worst_tied.length() == 1 {
+        worst_tied[0]
+      } else {
+        let front_idxs = nds.fronts[max_rank]
+        let front_pts = front_idxs.map(fn(idx) { pts[idx] })
+        let front_cd = crowding_distance(front_pts, directions?)
+        let cd_by_pool = Array::make(pts.length(), 0.0)
+        for f_pos in 0..<front_idxs.length() {
+          cd_by_pool[front_idxs[f_pos]] = front_cd[f_pos]
+        }
+        let mut worst = worst_tied[0]
+        for k in 1..<worst_tied.length() {
+          let idx = worst_tied[k]
+          if cd_by_pool[idx] < cd_by_pool[worst] {
+            worst = idx
+          }
+        }
+        worst
+      }
     }
     let _ = pool.remove(evict_idx)
   }
@@ -68,6 +94,10 @@ pub fn[T] prune_by_crowding(
 ) -> Array[Candidate[T]] raise ParetoError {
   if max_size <= 0 {
     raise InvalidParameter("max_size must be positive")
+  }
+  match directions {
+    Some(dirs) => if dirs.is_empty() { raise EmptyObjectives }
+    None => ()
   }
   if candidates.is_empty() {
     return []
@@ -100,7 +130,7 @@ pub fn[T] prune_by_crowding(
       }
       while rem.length() > need {
         let rem_pts = rem.map(fn(c) { c.objectives })
-        let cd = crowding_distance(rem_pts)
+        let cd = crowding_distance(rem_pts, directions?)
         let mut worst = 0
         for i in 1..<cd.length() {
           if cd[i] < cd[worst] {
@@ -125,10 +155,17 @@ pub fn[T] ParetoArchive::prune_to_hypervolume(
   max_size : Int32,
   ref_point : Array[Double],
 ) -> Unit raise ParetoError {
+  if max_size <= 0 {
+    raise InvalidParameter("max_size must be positive")
+  }
+  validate_point(ref_point)
+  if ref_point.length() != self.directions.length() {
+    raise DimensionMismatch(
+      expected=self.directions.length(),
+      actual=ref_point.length(),
+    )
+  }
   if self.items.length() <= max_size {
-    if max_size <= 0 {
-      raise InvalidParameter("max_size must be positive")
-    }
     return
   }
   let kept = prune_by_hypervolume(
@@ -153,10 +190,10 @@ pub fn[T] ParetoArchive::prune_to_crowding(
   self : ParetoArchive[T],
   max_size : Int32,
 ) -> Unit raise ParetoError {
+  if max_size <= 0 {
+    raise InvalidParameter("max_size must be positive")
+  }
   if self.items.length() <= max_size {
-    if max_size <= 0 {
-      raise InvalidParameter("max_size must be positive")
-    }
     return
   }
   let kept = prune_by_crowding(self.items, max_size, directions=self.directions)

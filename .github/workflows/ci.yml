@@ -36,14 +36,26 @@ jobs:
       - name: Verify toolchain version
         run: moon version --all
 
-      - name: Type-check all packages
-        run: moon check
+      - name: Type-check all packages (zero warnings)
+        run: moon check --deny-warn
 
-      - name: Build module and examples
-        run: moon build
+      - name: Build module and examples (wasm)
+        run: moon build --target wasm
 
-      - name: Run full unit and oracle test suite
-        run: moon test
+      - name: Build module and examples (wasm-gc)
+        run: moon build --target wasm-gc
+
+      - name: Build module and examples (js)
+        run: moon build --target js
+
+      - name: Run full unit and oracle test suite (wasm)
+        run: moon test --target wasm
+
+      - name: Run full unit and oracle test suite (wasm-gc)
+        run: moon test --target wasm-gc
+
+      - name: Run full unit and oracle test suite (js)
+        run: moon test --target js
 
       - name: Run Example 1 (TPMS Lattice 3D Pareto & Knee Selection)
         run: moon run cmd/tpms_lattice_design

@@ -245,8 +245,12 @@ pub fn epsilon_multiplicative(
 ///|
 /// Schott's Spacing (`SP`) uniformity indicator based on L1 nearest-neighbor distances within `approx`.
 /// Returns `0.0` for fronts of fewer than 2 points or perfectly equidistant fronts.
-pub fn spacing(approx : Array[Array[Double]]) -> Double raise ParetoError {
-  let norm = normalize_matrix(approx)
+/// Optionally accepts `directions` to validate objective dimensionality against mixed-direction models.
+pub fn spacing(
+  approx : Array[Array[Double]],
+  directions? : Array[Direction],
+) -> Double raise ParetoError {
+  let norm = normalize_matrix(approx, directions?)
   let n = norm.length()
   if n <= 1 {
     return 0.0
@@ -281,10 +285,12 @@ pub fn spacing(approx : Array[Array[Double]]) -> Double raise ParetoError {
 
 ///|
 /// Zitzler's Maximum Spread (`M3*`): Euclidean diagonal length of the bounding box spanned by `approx`.
+/// Optionally accepts `directions` to validate objective dimensionality against mixed-direction models.
 pub fn maximum_spread(
   approx : Array[Array[Double]],
+  directions? : Array[Direction],
 ) -> Double raise ParetoError {
-  let norm = normalize_matrix(approx)
+  let norm = normalize_matrix(approx, directions?)
   let n = norm.length()
   if n <= 1 {
     return 0.0
