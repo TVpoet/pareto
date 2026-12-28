@@ -14,7 +14,7 @@ pub fn asf_select(Array[Array[Double]], Array[Double], weights? : Array[Double],
 
 pub fn compare_dominance(Array[Double], Array[Double], directions? : Array[Direction]) -> DominanceRelation raise ParetoError
 
-pub fn crowding_distance(Array[Array[Double]]) -> Array[Double] raise ParetoError
+pub fn crowding_distance(Array[Array[Double]], directions? : Array[Direction]) -> Array[Double] raise ParetoError
 
 pub fn dominates(Array[Double], Array[Double], directions? : Array[Direction]) -> Bool raise ParetoError
 
@@ -64,7 +64,7 @@ pub fn least_hypervolume_contributor(Array[Array[Double]], Array[Double], direct
 
 pub fn lexicographic_compare(Array[Double], Array[Double]) -> Int32 raise ParetoError
 
-pub fn maximum_spread(Array[Array[Double]]) -> Double raise ParetoError
+pub fn maximum_spread(Array[Array[Double]], directions? : Array[Direction]) -> Double raise ParetoError
 
 pub fn non_dominated_sort(Array[Array[Double]], directions? : Array[Direction]) -> NonDominatedSorting raise ParetoError
 
@@ -84,7 +84,7 @@ pub fn r2_indicator(Array[Array[Double]], Array[Array[Double]], Array[Double], d
 
 pub fn simplex_lattice_weights(Int32, Int32) -> Array[Array[Double]] raise ParetoError
 
-pub fn spacing(Array[Array[Double]]) -> Double raise ParetoError
+pub fn spacing(Array[Array[Double]], directions? : Array[Direction]) -> Double raise ParetoError
 
 pub fn topsis_best(Array[Array[Double]], weights? : Array[Double], directions? : Array[Direction]) -> Int32 raise ParetoError
 

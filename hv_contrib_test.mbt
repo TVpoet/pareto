@@ -91,3 +91,166 @@ test "SMS-EMOA hypervolume pruning and dynamic crowding pruning on ParetoArchive
   let ids = arch.entries().map(fn(c) { c.payload })
   assert_true(ids.contains(0) && ids.contains(5))
 }
+
+///|
+test "multi-layer HV pruning breaks zero-contribution ties by worst-front crowding and directions" {
+  // Mixed directions: Maximize f0, Minimize f1, wrt ref_point = [-10.0, 10.0]
+  // Canonical minimization coordinates:
+  //   0: [0.0, 9.8]  (Rank 0, positive HV contribution)
+  //   1: [0.8, 1.5]  (Rank 0, strictly dominates all Rank-1 points 3, 4, 5)
+  //   2: [9.8, 0.0]  (Rank 0, positive HV contribution)
+  //   3: [1.0, 9.5]  (Rank 1 left extreme boundary, 0 HV contribution -> +Inf within Rank 1)
+  //   4: [1.1, 9.4]  (Rank 1 crowded interior neighbor of 3, 0 HV contribution -> must be evicted!)
+  //   5: [8.0, 2.0]  (Rank 1 right extreme boundary, 0 HV contribution -> +Inf within Rank 1)
+  let dirs = [@pareto.Maximize, @pareto.Minimize]
+  let cands = [
+    @pareto.Candidate::new([0.0, 9.8], 0),
+    @pareto.Candidate::new([-0.8, 1.5], 1),
+    @pareto.Candidate::new([-9.8, 0.0], 2),
+    @pareto.Candidate::new([-1.0, 9.5], 3),
+    @pareto.Candidate::new([-1.1, 9.4], 4),
+    @pareto.Candidate::new([-8.0, 2.0], 5),
+  ]
+  let kept = @pareto.prune_by_hypervolume(
+    cands,
+    5,
+    [-10.0, 10.0],
+    directions=dirs,
+  )
+  assert_eq(kept.map(fn(c) { c.payload }), [0, 1, 2, 3, 5])
+
+  // 3D mixed-direction single-front (Rank 0) crowding pruning with tied Maximize best boundary (f0 = 100.0):
+  // Index 0 ([100, 4, 6]) and index 1 ([100, 6, 4]) tie at Maximize best f0 = 100.0 while trading off f1 vs f2;
+  // canonical minimization (-100.0) gives +Inf to earliest index 0, index 2 and 3 hold f1/f2 boundaries (+Inf),
+  // so interior-f1/f2 tied candidate 1 (finite crowding distance 17/9) is evicted.
+  let dirs3 = [@pareto.Maximize, @pareto.Minimize, @pareto.Minimize]
+  let crowd_cands = [
+    @pareto.Candidate::new([100.0, 4.0, 6.0], 0),
+    @pareto.Candidate::new([100.0, 6.0, 4.0], 1),
+    @pareto.Candidate::new([60.0, 1.0, 10.0], 2),
+    @pareto.Candidate::new([40.0, 10.0, 1.0], 3),
+  ]
+  assert_eq(
+    @pareto.non_dominated_sort(
+      crowd_cands.map(fn(c) { c.objectives }),
+      directions=dirs3,
+    ).fronts,
+    [[0, 1, 2, 3]],
+  )
+  let kept_crowd = @pareto.prune_by_crowding(crowd_cands, 3, directions=dirs3)
+  assert_eq(kept_crowd.map(fn(c) { c.payload }), [0, 2, 3])
+
+  // 3D Rank-0 permuted front with degenerate flat f2 = 5.0: crowding pruning must evict
+  // interior point 2 ([3, 7, 5], finite cd = 2.0) rather than granting it +Inf on flat f2 and evicting endpoint 0!
+  let flat_crowd_cands = [
+    @pareto.Candidate::new([0.0, 10.0, 5.0], 0),
+    @pareto.Candidate::new([10.0, 0.0, 5.0], 1),
+    @pareto.Candidate::new([3.0, 7.0, 5.0], 2),
+  ]
+  assert_eq(
+    @pareto.non_dominated_sort(flat_crowd_cands.map(fn(c) { c.objectives })).fronts,
+    [[0, 1, 2]],
+  )
+  let kept_flat_crowd = @pareto.prune_by_crowding(flat_crowd_cands, 2)
+  assert_eq(kept_flat_crowd.map(fn(c) { c.payload }), [0, 1])
+
+  // Micro-scale (1e-6) 3D HV pruning must evict outside-reference 0.0 contributor (index 0, +Inf crowding)
+  // rather than lumping strictly positive ~1e-17..1e-16 interior contributors into a zero-contribution tie.
+  let micro_cands = [
+    @pareto.Candidate::new([2.0e-5, 0.0, 0.0], 0),
+    @pareto.Candidate::new([1.0e-6, 8.0e-6, 8.0e-6], 1),
+    @pareto.Candidate::new([4.0e-6, 4.0e-6, 4.0e-6], 2),
+    @pareto.Candidate::new([8.0e-6, 1.0e-6, 1.0e-6], 3),
+  ]
+  let kept_micro = @pareto.prune_by_hypervolume(micro_cands, 3, [
+    1.0e-5, 1.0e-5, 1.0e-5,
+  ])
+  assert_eq(kept_micro.map(fn(c) { c.payload }), [1, 2, 3])
+
+  // Macro-scale (1e100 coordinates -> ~1e301 3D contributions) exact leave-one-out consistency
+  let s100 = 1.0e100
+  let macro_pts3 = [
+    [2.0 * s100, 6.0 * s100, 4.0 * s100],
+    [5.0 * s100, 2.0 * s100, 6.0 * s100],
+    [7.0 * s100, 5.0 * s100, 1.0 * s100],
+  ]
+  let macro_r3 = [10.0 * s100, 10.0 * s100, 10.0 * s100]
+  let macro_c3 = @pareto.hypervolume_contributions(macro_pts3, macro_r3)
+  let macro_full3 = @pareto.hypervolume_3d(macro_pts3, macro_r3)
+  for i in 0..<macro_pts3.length() {
+    assert_false(macro_c3[i].is_inf() || macro_c3[i].is_nan())
+    let sub : Array[Array[Double]] = []
+    for j in 0..<macro_pts3.length() {
+      if i != j {
+        sub.push(macro_pts3[j])
+      }
+    }
+    let expected = macro_full3 - @pareto.hypervolume_3d(sub, macro_r3)
+    assert_true((macro_c3[i] - expected).abs() <= 1.0e-11 * macro_full3)
+  }
+
+  // 4D mixed-direction HV pruning down to max_size = 1 with exact duplicates, dominated point,
+  // reference-boundary contact point, and outside-reference point
+  let dirs4 = [
+    @pareto.Maximize,
+    @pareto.Minimize,
+    @pareto.Maximize,
+    @pareto.Minimize,
+  ]
+  let ref4 = [0.0, 10.0, 0.0, 10.0]
+  let cands4 = [
+    @pareto.Candidate::new([0.0, 1.0, 9.0, 1.0], 0), // touches f0 ref boundary (0.0) -> 0 HV
+    @pareto.Candidate::new([9.0, 12.0, 9.0, 1.0], 1), // outside f1 ref (12.0 > 10.0) -> 0 HV
+    @pareto.Candidate::new([8.0, 2.0, 7.0, 3.0], 2), // inside ref: box = 8*8*7*7 = 3136 (dup A)
+    @pareto.Candidate::new([8.0, 2.0, 7.0, 3.0], 3), // exact duplicate of 2 (dup B)
+    @pareto.Candidate::new([5.0, 4.0, 5.0, 4.0], 4), // dominated by 2 & 3 -> 0 HV
+    @pareto.Candidate::new([3.0, 1.0, 2.0, 8.0], 5), // inside ref: smaller box = 3*9*2*2 = 108
+  ]
+  let kept4_one = @pareto.prune_by_hypervolume(
+    cands4,
+    1,
+    ref4,
+    directions=dirs4,
+  )
+  assert_eq(kept4_one.length(), 1)
+  assert_true(kept4_one[0].payload == 2 || kept4_one[0].payload == 3)
+  let hv4_one = @pareto.hypervolume(
+    [kept4_one[0].objectives],
+    ref4,
+    directions=dirs4,
+  )
+  assert_true((hv4_one - 3136.0).abs() < 1.0e-9)
+
+  // Mismatched directions must raise DimensionMismatch even when candidates.length() <= max_size
+  let bad_hv_prune : Result[
+    Array[@pareto.Candidate[Int32]],
+    @pareto.ParetoError,
+  ] = Ok(
+    @pareto.prune_by_hypervolume(
+      [@pareto.Candidate::new([1.0, 2.0], 0)],
+      5,
+      [10.0, 10.0],
+      directions=[@pareto.Minimize, @pareto.Maximize, @pareto.Minimize],
+    ),
+  ) catch {
+    e => Err(e)
+  }
+  assert_eq(bad_hv_prune, Err(@pareto.DimensionMismatch(expected=2, actual=3)))
+
+  let bad_crowd_prune : Result[
+    Array[@pareto.Candidate[Int32]],
+    @pareto.ParetoError,
+  ] = Ok(
+    @pareto.prune_by_crowding([@pareto.Candidate::new([1.0, 2.0], 0)], 5, directions=[
+      @pareto.Minimize,
+      @pareto.Maximize,
+      @pareto.Minimize,
+    ]),
+  ) catch {
+    e => Err(e)
+  }
+  assert_eq(
+    bad_crowd_prune,
+    Err(@pareto.DimensionMismatch(expected=2, actual=3)),
+  )
+}

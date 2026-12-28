@@ -79,3 +79,42 @@ test "spacing uniformity and maximum spread diagonal" {
   let clumped_front = [[0.0, 4.0], [0.1, 3.9], [2.0, 2.0], [4.0, 0.0]]
   assert_true(@pareto.spacing(clumped_front) > 0.5)
 }
+
+///|
+test "spacing and maximum_spread optional directions support and dimension validation" {
+  let dirs = [@pareto.Maximize, @pareto.Minimize, @pareto.Maximize]
+  let front3 = [[10.0, 1.0, 20.0], [14.0, 3.0, 15.0], [18.0, 5.0, 10.0]]
+  // Equidistant in L1 (|4| + |2| + |5| = 11 for adjacent points) -> spacing == 0.0
+  let sp_dir = @pareto.spacing(front3, directions=dirs)
+  let sp_def = @pareto.spacing(front3)
+  assert_true(sp_dir < 1.0e-12)
+  assert_true((sp_dir - sp_def).abs() < 1.0e-12)
+
+  // Spans: [8, 4, 10] -> diagonal = sqrt(64 + 16 + 100) = sqrt(180)
+  let ms_dir = @pareto.maximum_spread(front3, directions=dirs)
+  assert_true((ms_dir - 180.0.sqrt()).abs() < 1.0e-12)
+  assert_eq(@pareto.spacing([[5.0, 2.0, 9.0]], directions=dirs), 0.0)
+  assert_eq(@pareto.maximum_spread([[5.0, 2.0, 9.0]], directions=dirs), 0.0)
+
+  // Even on a single-point front, mismatched directions must raise DimensionMismatch
+  let bad_sp : Result[Double, @pareto.ParetoError] = Ok(
+    @pareto.spacing([[1.0, 2.0]], directions=dirs),
+  ) catch {
+    e => Err(e)
+  }
+  assert_eq(bad_sp, Err(@pareto.DimensionMismatch(expected=2, actual=3)))
+
+  let bad_ms : Result[Double, @pareto.ParetoError] = Ok(
+    @pareto.maximum_spread([[1.0, 2.0]], directions=[@pareto.Minimize]),
+  ) catch {
+    e => Err(e)
+  }
+  assert_eq(bad_ms, Err(@pareto.DimensionMismatch(expected=2, actual=1)))
+
+  let empty_sp : Result[Double, @pareto.ParetoError] = Ok(
+    @pareto.spacing([], directions=dirs),
+  ) catch {
+    e => Err(e)
+  }
+  assert_eq(empty_sp, Err(@pareto.EmptyFront))
+}
