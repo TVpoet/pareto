@@ -1,0 +1,15 @@
+// Generated file, DON'T EDIT IT
+package "TVpoet/pareto/cmd/studio_wasm"
+
+// Values
+pub fn evaluate_custom_front(String, String, String) -> String
+
+pub fn run_benchmark(String, String, Int32, Int32, Int32) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

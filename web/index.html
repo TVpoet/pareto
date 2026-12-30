@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoonBit Pareto Studio — Exact Multi-Objective Optimization &amp; Hypervolume Engine</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="6" fill="#0f172a" />
+            <path d="M6 21V7M6 21H22" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round" />
+            <path d="M8.5 10C10.5 14.2 13.8 17.5 19.5 18.8" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" fill="none" />
+            <circle cx="9.2" cy="11.2" r="2.1" fill="#38bdf8" />
+            <circle cx="18.6" cy="18.5" r="2.1" fill="#0d9488" />
+            <polygon points="13.5,11.6 14.4,13.5 16.5,13.8 15,15.2 15.3,17.2 13.5,16.2 11.7,17.2 12,15.2 10.5,13.8 12.6,13.5" fill="#f59e0b" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>MoonBit Pareto Studio</h1>
+            <span class="version-pill">v0.2.0</span>
+          </div>
+          <p class="brand-sub">Pure MoonBit &rarr; ES Module &middot; Exact 2D/3D AVL &amp; ND WFG Hypervolume &middot; NSGA-II &middot; MOEA/D &middot; SMS-EMOA</p>
+        </div>
+      </div>
+
+      <nav class="tab-nav" role="tablist" aria-label="Studio workspace">
+        <button id="tab-btn-arena" class="tab-btn active" role="tab" aria-selected="true" data-tab="arena">
+          Solver Arena
+        </button>
+        <button id="tab-btn-custom" class="tab-btn" role="tab" aria-selected="false" data-tab="custom">
+          Custom Front Evaluator
+        </button>
+      </nav>
+
+      <div class="topbar-meta">
+        <span id="engine-status" class="status-pill status-loading">
+          <span class="status-dot"></span>
+          <span id="engine-status-text">Loading MoonBit Engine&hellip;</span>
+        </span>
+        <a class="ext-link" href="https://github.com/TVpoet/pareto" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="ext-link" href="https://mooncakes.io/docs/TVpoet/pareto" target="_blank" rel="noopener noreferrer">Mooncakes</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="global-banner" class="banner hidden" role="alert"></div>
+
+    <!-- ==================== TAB 1: SOLVER ARENA ==================== -->
+    <section id="panel-arena" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-arena">
+      <div class="card control-card">
+        <div class="control-grid">
+          <label class="field field-wide">
+            <span class="field-label">Problem</span>
+            <select id="arena-problem">
+              <option value="tpms_3d" selected>3D TPMS Lattice (Stiffness &middot; Density &middot; Stress)</option>
+              <option value="zdt1">ZDT1 (2D Convex Front)</option>
+              <option value="zdt2">ZDT2 (2D Non-Convex Front)</option>
+              <option value="zdt3">ZDT3 (2D Disconnected 5-Region)</option>
+              <option value="dtlz2_3d">3D DTLZ2 (Unit Octant Sphere)</option>
+            </select>
+          </label>
+
+          <label class="field field-wide">
+            <span class="field-label">Solver</span>
+            <select id="arena-solver">
+              <option value="compare_all" selected>Compare All 3 (NSGA-II &middot; MOEA/D &middot; SMS-EMOA)</option>
+              <option value="smsemoa">SMS-EMOA (Exact HV Steady-State)</option>
+              <option value="nsga2">NSGA-II (Crowding Elitist)</option>
+              <option value="moead_tch">MOEA/D (Tchebycheff)</option>
+              <option value="moead_pbi">MOEA/D (PBI, &theta; = 5.0)</option>
+            </select>
+          </label>
+
+          <label class="field field-num">
+            <span class="field-label">Population</span>
+            <input id="arena-pop" type="number" min="8" max="120" step="2" value="28" />
+          </label>
+
+          <label class="field field-num">
+            <span class="field-label">Generations</span>
+            <input id="arena-gens" type="number" min="5" max="150" step="5" value="30" />
+          </label>
+
+          <label class="field field-num">
+            <span class="field-label">Seed</span>
+            <input id="arena-seed" type="number" min="1" max="999999" step="1" value="2026" />
+          </label>
+
+          <div class="field field-action">
+            <button id="arena-run-btn" class="btn-primary" type="button">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M4 2.5L13 8L4 13.5V2.5Z" />
+              </svg>
+              <span>Run MoonBit Engine</span>
+            </button>
+          </div>
+        </div>
+        <div class="control-footer">
+          <span id="arena-problem-desc" class="muted-note">
+            Continuous 4-variable Gibson-Ashby TPMS metamaterial design: maximize E*/Es, minimize relative density &rho;, minimize peak stress factor K<sub>t</sub>.
+          </span>
+          <span id="arena-runtime-badge" class="runtime-badge">&mdash;</span>
+        </div>
+      </div>
+
+      <!-- KPI Cards (Single Solver) or Side-by-Side Comparison Matrix (Compare All 3) -->
+      <div id="arena-kpi-single" class="kpi-grid hidden">
+        <div class="kpi-card">
+          <span class="kpi-label">Exact Hypervolume</span>
+          <strong id="kpi-hv" class="kpi-value">&mdash;</strong>
+          <span id="kpi-hv-sub" class="kpi-sub">Exact 3D AVL</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">IGD+ &darr;</span>
+          <strong id="kpi-igdp" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Convergence + Coverage</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">GD+ &darr;</span>
+          <strong id="kpi-gdp" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Front Distance</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">R2 Utility &darr;</span>
+          <strong id="kpi-r2" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Simplex Tchebycheff</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Spacing &darr;</span>
+          <strong id="kpi-spacing" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Schott Uniformity</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Front Size</span>
+          <strong id="kpi-front-size" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Non-Dominated</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Evaluations</span>
+          <strong id="kpi-evals" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Function Calls</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Runtime</span>
+          <strong id="kpi-runtime" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Compiled MoonBit</span>
+        </div>
+      </div>
+
+      <div id="arena-compare-card" class="card compare-card">
+        <div class="card-header compact">
+          <div>
+            <h2>Side-by-Side Indicator Matrix</h2>
+            <span class="card-sub">Best indicator per column highlighted &middot; Click any solver row to inspect its MCDM candidates below</span>
+          </div>
+          <span id="compare-total-time" class="pill-neutral">&mdash;</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table compare-table">
+            <thead>
+              <tr>
+                <th>Solver</th>
+                <th class="num">Exact HV &uarr;</th>
+                <th class="num">IGD+ &darr;</th>
+                <th class="num">GD+ &darr;</th>
+                <th class="num">R2 &darr;</th>
+                <th class="num">Spacing &darr;</th>
+                <th class="num">Front</th>
+                <th class="num">Evals</th>
+                <th class="num">Time (ms)</th>
+              </tr>
+            </thead>
+            <tbody id="compare-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Dual Interactive Canvases -->
+      <div class="viz-grid">
+        <div class="card viz-card">
+          <div class="card-header">
+            <div>
+              <h2 id="front-plot-title">3D Pareto Surface</h2>
+              <span id="front-plot-sub" class="card-sub">Drag to rotate 3D &middot; Scroll to zoom &middot; Hover points for exact coordinates</span>
+            </div>
+            <div class="viz-tools">
+              <div id="view3d-controls" class="btn-group">
+                <button type="button" class="btn-mini" data-view="iso">Iso</button>
+                <button type="button" class="btn-mini" data-view="xy">XY</button>
+                <button type="button" class="btn-mini" data-view="xz">XZ</button>
+                <button type="button" class="btn-mini" data-view="yz">YZ</button>
+                <button type="button" class="btn-mini" data-view="reset">Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="legend-strip" id="front-legend"></div>
+          <div class="canvas-stage" id="arena-front-stage">
+            <canvas id="arena-front-canvas"></canvas>
+            <div id="arena-front-tooltip" class="canvas-tooltip hidden"></div>
+          </div>
+        </div>
+
+        <div class="card viz-card">
+          <div class="card-header">
+            <div>
+              <h2>Exact Hypervolume Convergence</h2>
+              <span id="hv-plot-sub" class="card-sub">Per-generation exact hypervolume trace from MoonBit</span>
+            </div>
+            <span id="hv-plot-ref-badge" class="pill-neutral">Ref: &mdash;</span>
+          </div>
+          <div class="legend-strip" id="hv-legend"></div>
+          <div class="canvas-stage" id="arena-hv-stage">
+            <canvas id="arena-hv-canvas"></canvas>
+            <div id="arena-hv-tooltip" class="canvas-tooltip hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Candidate Table -->
+      <div class="card table-card">
+        <div class="card-header">
+          <div class="table-title-wrap">
+            <h2>Pareto Front Candidates &amp; MCDM Selection</h2>
+            <div id="candidate-solver-pills" class="pill-group"></div>
+          </div>
+          <div class="table-controls">
+            <label class="inline-select">
+              <span>Sort:</span>
+              <select id="arena-table-sort">
+                <option value="default">Front Order</option>
+                <option value="hv_desc">Exclusive HV &darr;</option>
+                <option value="topsis_desc">TOPSIS Score &darr;</option>
+              </select>
+            </label>
+            <span id="candidate-count-badge" class="pill-neutral">0 points</span>
+          </div>
+        </div>
+        <div class="table-wrap table-scroll">
+          <table class="data-table" id="arena-candidate-table">
+            <thead id="arena-candidate-thead"></thead>
+            <tbody id="arena-candidate-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CUSTOM FRONT EVALUATOR ==================== -->
+    <section id="panel-custom" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-custom">
+      <div class="custom-top-grid">
+        <div class="card custom-input-card">
+          <div class="card-header">
+            <div>
+              <h2>Paste 2D / 3D / 4D Objective Data</h2>
+              <span class="card-sub">CSV, TSV, or space-delimited rows &middot; Optional header row &amp; <code>#</code> comments</span>
+            </div>
+          </div>
+
+          <div class="preset-bar">
+            <span class="preset-label">Presets:</span>
+            <button type="button" class="btn-chip" data-preset="tpms3d">3D TPMS Lattice</button>
+            <button type="button" class="btn-chip" data-preset="coldplate4d">4D EV Cold-Plate (WFG)</button>
+            <button type="button" class="btn-chip" data-preset="bi2d">2D Trade-Off</button>
+          </div>
+
+          <label class="field">
+            <span class="field-label">Objective Matrix (2D&ndash;6D)</span>
+            <textarea id="custom-csv" rows="9" spellcheck="false" placeholder="Stiffness, Density, StressKt&#10;0.18, 0.28, 2.40&#10;..."></textarea>
+          </label>
+
+          <div class="custom-meta-inputs">
+            <label class="field">
+              <span class="field-label">Directions (<code>min</code> / <code>max</code>)</span>
+              <input id="custom-dirs" type="text" placeholder="max, min, min (blank = all min)" />
+            </label>
+            <label class="field">
+              <span class="field-label">Reference Point (optional)</span>
+              <input id="custom-ref" type="text" placeholder="0.01, 0.55, 6.0 (blank = auto)" />
+            </label>
+          </div>
+
+          <div class="custom-actions">
+            <button id="custom-eval-btn" class="btn-primary" type="button">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M4 2.5L13 8L4 13.5V2.5Z" />
+              </svg>
+              <span>Evaluate in MoonBit</span>
+            </button>
+            <span id="custom-runtime-badge" class="runtime-badge">&mdash;</span>
+          </div>
+        </div>
+
+        <div class="card viz-card">
+          <div class="card-header">
+            <div>
+              <h2 id="custom-plot-title">Custom Front Visualization</h2>
+              <span id="custom-plot-sub" class="card-sub">2D scatter, rotatable 3D projection, or 4D+ parallel coordinates</span>
+            </div>
+            <div id="custom-view3d-controls" class="btn-group hidden">
+              <button type="button" class="btn-mini" data-cview="iso">Iso</button>
+              <button type="button" class="btn-mini" data-cview="xy">XY</button>
+              <button type="button" class="btn-mini" data-cview="xz">XZ</button>
+              <button type="button" class="btn-mini" data-cview="reset">Reset</button>
+            </div>
+          </div>
+          <div class="legend-strip" id="custom-legend"></div>
+          <div class="canvas-stage" id="custom-front-stage">
+            <canvas id="custom-front-canvas"></canvas>
+            <div id="custom-front-tooltip" class="canvas-tooltip hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="custom-error-banner" class="banner banner-error hidden" role="alert"></div>
+
+      <div class="kpi-grid custom-kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Exact HV Algorithm</span>
+          <strong id="ckpi-algo" class="kpi-value kpi-value-sm">&mdash;</strong>
+          <span id="ckpi-dim" class="kpi-sub">&mdash;</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Exact Hypervolume</span>
+          <strong id="ckpi-hv" class="kpi-value">&mdash;</strong>
+          <span id="ckpi-ref" class="kpi-sub">Ref: &mdash;</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Pareto Front / Input</span>
+          <strong id="ckpi-count" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Exact Non-Dominated</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Schott Spacing &darr;</span>
+          <strong id="ckpi-spacing" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Front Uniformity</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Max Spread</span>
+          <strong id="ckpi-spread" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Bounding Diagonal</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Knee-Point</span>
+          <strong id="ckpi-knee" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Max Convex Bulge</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">TOPSIS #1</span>
+          <strong id="ckpi-topsis" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Ideal Closeness</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Runtime</span>
+          <strong id="ckpi-runtime" class="kpi-value">&mdash;</strong>
+          <span class="kpi-sub">Compiled MoonBit</span>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="card-header">
+          <div>
+            <h2>Extracted Pareto Front &middot; Exclusive HV Contributions &amp; TOPSIS Ranking</h2>
+            <span class="card-sub">Ranked by TOPSIS closeness or exclusive hypervolume contribution (exact WFG limitSet)</span>
+          </div>
+          <div class="table-controls">
+            <label class="inline-select">
+              <span>Sort:</span>
+              <select id="custom-table-sort">
+                <option value="topsis_desc">TOPSIS Rank &uarr;</option>
+                <option value="hv_desc">Exclusive HV &darr;</option>
+                <option value="row_asc">Input Row #</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap table-scroll">
+          <table class="data-table">
+            <thead id="custom-result-thead"></thead>
+            <tbody id="custom-result-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span><strong>TVpoet/pareto v0.2.0</strong> &mdash; 100% Pure MoonBit Multi-Objective Optimization &amp; Exact Hypervolume Engine</span>
+      <span>Runs locally in your browser with zero external CDNs &middot; MIT License</span>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
