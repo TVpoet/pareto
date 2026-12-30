@@ -60,11 +60,15 @@ pub fn knee_point_index(Array[Array[Double]], directions? : Array[Direction]) ->
 
 pub fn knee_scores(Array[Array[Double]], directions? : Array[Direction]) -> Array[Double] raise ParetoError
 
+pub fn latin_hypercube_sample(Bounds, Int32, seed? : UInt64) -> Array[Array[Double]] raise ParetoError
+
 pub fn least_hypervolume_contributor(Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> (Int32, Double) raise ParetoError
 
 pub fn lexicographic_compare(Array[Double], Array[Double]) -> Int32 raise ParetoError
 
 pub fn maximum_spread(Array[Array[Double]], directions? : Array[Direction]) -> Double raise ParetoError
+
+pub fn moead_optimize(Bounds, (Array[Double]) -> Array[Double] raise ParetoError, MoeadConfig, hv_ref_point? : Array[Double]) -> OptimizationResult raise ParetoError
 
 pub fn non_dominated_sort(Array[Array[Double]], directions? : Array[Direction]) -> NonDominatedSorting raise ParetoError
 
@@ -72,9 +76,13 @@ pub fn normalize_matrix(Array[Array[Double]], directions? : Array[Direction]) ->
 
 pub fn normalize_point(Array[Double], directions? : Array[Direction]) -> Array[Double] raise ParetoError
 
+pub fn nsga2_optimize(Bounds, (Array[Double]) -> Array[Double] raise ParetoError, Nsga2Config, hv_ref_point? : Array[Double]) -> OptimizationResult raise ParetoError
+
 pub fn pareto_front(Array[Array[Double]], directions? : Array[Direction], keep_duplicates? : Bool) -> Array[Array[Double]] raise ParetoError
 
 pub fn pareto_front_indices(Array[Array[Double]], directions? : Array[Direction], keep_duplicates? : Bool) -> Array[Int32] raise ParetoError
+
+pub fn polynomial_mutation(Array[Double], Bounds, Double, Double, DeterministicRng) -> Array[Double] raise ParetoError
 
 pub fn[T] prune_by_crowding(Array[Candidate[T]], Int32, directions? : Array[Direction]) -> Array[Candidate[T]] raise ParetoError
 
@@ -82,7 +90,11 @@ pub fn[T] prune_by_hypervolume(Array[Candidate[T]], Int32, Array[Double], direct
 
 pub fn r2_indicator(Array[Array[Double]], Array[Array[Double]], Array[Double], directions? : Array[Direction]) -> Double raise ParetoError
 
+pub fn sbx_crossover(Array[Double], Array[Double], Bounds, Double, Double, DeterministicRng) -> (Array[Double], Array[Double]) raise ParetoError
+
 pub fn simplex_lattice_weights(Int32, Int32) -> Array[Array[Double]] raise ParetoError
+
+pub fn smsemoa_optimize(Bounds, (Array[Double]) -> Array[Double] raise ParetoError, SmsEmoaConfig) -> OptimizationResult raise ParetoError
 
 pub fn spacing(Array[Array[Double]], directions? : Array[Direction]) -> Double raise ParetoError
 
@@ -122,11 +134,33 @@ pub impl Show for ParetoError
 
 // Types and methods
 #derive(Eq, @debug.Debug)
+pub(all) struct Bounds {
+  lower : Array[Double]
+  upper : Array[Double]
+}
+pub fn Bounds::dim(Self) -> Int32
+pub fn Bounds::new(Array[Double], Array[Double]) -> Self raise ParetoError
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Candidate[T] {
   objectives : Array[Double]
   payload : T
 }
 pub fn[T] Candidate::new(Array[Double], T) -> Self[T] raise ParetoError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DecompositionMethod {
+  Tchebycheff
+  Pbi(theta~ : Double)
+  WeightedSum
+}
+
+pub struct DeterministicRng {
+  mut state : UInt64
+}
+pub fn DeterministicRng::new(UInt64) -> Self
+pub fn DeterministicRng::next_int(Self, Int32) -> Int32
+pub fn DeterministicRng::next_unit(Self) -> Double
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Direction {
@@ -160,9 +194,69 @@ pub fn[T] EpsilonArchive::objectives_matrix(Self[T]) -> Array[Array[Double]]
 pub fn[T] EpsilonArchive::total_evaluated(Self[T]) -> Int32
 
 #derive(Eq, @debug.Debug)
+pub(all) struct MoeadConfig {
+  n_objectives : Int32
+  divisions : Int32
+  neighbor_size : Int32
+  generations : Int32
+  decomposition : DecompositionMethod
+  crossover_prob : Double
+  eta_c : Double
+  mutation_prob : Double
+  eta_m : Double
+  delta_neighbor_prob : Double
+  max_replace : Int32
+  seed : UInt64
+  directions : Array[Direction]?
+}
+pub fn MoeadConfig::default(Int32, Int32, Int32, generations? : Int32, decomposition? : DecompositionMethod, seed? : UInt64, directions? : Array[Direction]) -> Self raise ParetoError
+
+#derive(Eq, @debug.Debug)
 pub(all) struct NonDominatedSorting {
   fronts : Array[Array[Int32]]
   ranks : Array[Int32]
+}
+
+pub struct Nsga2AskTell {
+  bounds : Bounds
+  config : Nsga2Config
+  rng : DeterministicRng
+  mut population : Array[Solution]
+  mut ranks : Array[Int32]
+  mut crowding : Array[Double]
+  mut pending : Array[Array[Double]]
+  mut gen : Int32
+  mut eval_count : Int32
+  mut obj_dim : Int32
+}
+pub fn Nsga2AskTell::ask(Self) -> Array[Array[Double]]
+pub fn Nsga2AskTell::evaluations(Self) -> Int32
+pub fn Nsga2AskTell::generation(Self) -> Int32
+pub fn Nsga2AskTell::new(Bounds, Nsga2Config) -> Self raise ParetoError
+pub fn Nsga2AskTell::pareto_front(Self) -> Array[Solution] raise ParetoError
+pub fn Nsga2AskTell::population(Self) -> Array[Solution]
+pub fn Nsga2AskTell::tell(Self, Array[Array[Double]]) -> Unit raise ParetoError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Nsga2Config {
+  population_size : Int32
+  generations : Int32
+  crossover_prob : Double
+  eta_c : Double
+  mutation_prob : Double
+  eta_m : Double
+  seed : UInt64
+  directions : Array[Direction]?
+}
+pub fn Nsga2Config::default(Int32, population_size? : Int32, generations? : Int32, seed? : UInt64, directions? : Array[Direction]) -> Self raise ParetoError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OptimizationResult {
+  pareto_solutions : Array[Solution]
+  population : Array[Solution]
+  generations : Int32
+  evaluations : Int32
+  hypervolume_history : Array[Double]
 }
 
 pub struct ParetoArchive[T] {
@@ -187,6 +281,26 @@ pub fn[T] ParetoArchive::objectives_matrix(Self[T]) -> Array[Array[Double]]
 pub fn[T] ParetoArchive::prune_to_crowding(Self[T], Int32) -> Unit raise ParetoError
 pub fn[T] ParetoArchive::prune_to_hypervolume(Self[T], Int32, Array[Double]) -> Unit raise ParetoError
 pub fn[T] ParetoArchive::total_evaluated(Self[T]) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SmsEmoaConfig {
+  population_size : Int32
+  generations : Int32
+  ref_point : Array[Double]
+  crossover_prob : Double
+  eta_c : Double
+  mutation_prob : Double
+  eta_m : Double
+  seed : UInt64
+  directions : Array[Direction]?
+}
+pub fn SmsEmoaConfig::default(Int32, Array[Double], population_size? : Int32, generations? : Int32, seed? : UInt64, directions? : Array[Direction]) -> Self raise ParetoError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Solution {
+  variables : Array[Double]
+  objectives : Array[Double]
+}
 
 // Type aliases
 
