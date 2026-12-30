@@ -8,7 +8,7 @@ on:
 
 jobs:
   verify:
-    name: Check, Build, Test & Examples (${{ matrix.os }})
+    name: Check, Format, Target-All Tests & Examples (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -18,6 +18,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup MSVC (Windows native target)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
 
       - name: Install MoonBit toolchain (Unix)
         if: runner.os != 'Windows'
@@ -36,26 +40,20 @@ jobs:
       - name: Verify toolchain version
         run: moon version --all
 
+      - name: Check formatting (moon fmt --check)
+        run: moon fmt --check
+
       - name: Type-check all packages (zero warnings)
         run: moon check --deny-warn
 
-      - name: Build module and examples (wasm)
-        run: moon build --target wasm
+      - name: Run full test & doc-test suite across all targets (debug)
+        run: moon test --target all
 
-      - name: Build module and examples (wasm-gc)
-        run: moon build --target wasm-gc
+      - name: Run full test & doc-test suite across all targets (release)
+        run: moon test --target all --release
 
-      - name: Build module and examples (js)
-        run: moon build --target js
-
-      - name: Run full unit and oracle test suite (wasm)
-        run: moon test --target wasm
-
-      - name: Run full unit and oracle test suite (wasm-gc)
-        run: moon test --target wasm-gc
-
-      - name: Run full unit and oracle test suite (js)
-        run: moon test --target js
+      - name: Build browser studio JS engine (release)
+        run: moon build --target js --release cmd/studio_wasm
 
       - name: Run Example 1 (TPMS Lattice 3D Pareto & Knee Selection)
         run: moon run cmd/tpms_lattice_design
@@ -65,3 +63,6 @@ jobs:
 
       - name: Run Example 3 (Stochastic Portfolio 2D EAF & Compromise Analysis)
         run: moon run cmd/portfolio_eaf
+
+      - name: Run Example 4 (NSGA-II, MOEA/D & SMS-EMOA Solver Benchmark)
+        run: moon run cmd/solver_benchmark

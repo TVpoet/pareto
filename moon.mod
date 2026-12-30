@@ -1,6 +1,6 @@
 name = "TVpoet/pareto"
 
-version = "0.1.1"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -16,6 +16,9 @@ keywords = [
   "igd",
   "mcdm",
   "moea",
+  "nsga2",
+  "moead",
+  "smsemoa",
 ]
 
-description = "Pure MoonBit multi-objective Pareto archive, exact 2D/3D/ND hypervolume, Pareto-compliant quality indicators (GD+/IGD+/Epsilon/R2/EAF), and knee-point MCDM engine."
+description = "Pure MoonBit multi-objective optimization (NSGA-II + Ask-Tell, MOEA/D, SMS-EMOA), Pareto archives, exact 2D/3D AVL/ND WFG hypervolume, quality indicators (GD+/IGD+/Epsilon/R2/EAF), and knee-point MCDM."

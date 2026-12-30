@@ -1,0 +1,13 @@
+# Build artifacts and local caches
+.DS_Store
+_build/
+target/
+.mooncakes/
+.moonagent/
+uncovered.log
+
+# Non-package repository assets excluded from mooncakes.io archive
+web/
+scripts/
+.githooks/
+.github/

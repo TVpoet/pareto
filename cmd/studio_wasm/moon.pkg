@@ -1,0 +1,9 @@
+import {
+  "TVpoet/pareto",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)
